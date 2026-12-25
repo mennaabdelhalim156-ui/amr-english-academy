@@ -41,7 +41,6 @@ let students = [];
 
 let selectedMonth = localStorage.getItem(MONTH_KEY) || monthKey(new Date());
 
-let openGroupId = null;
 let editGroupId = null;
 let editStudentId = null;
 let sheetGroupId = null;
@@ -229,10 +228,6 @@ const groupGradeInput = document.getElementById("groupGrade");
 
 const groupsList = document.getElementById("groupsList");
 
-const groupRegister = document.getElementById("groupRegister");
-
-const unassignedBox = document.getElementById("unassignedBox");
-
 const addGroupBtn = document.getElementById("addGroupBtn");
 
 const studentSheet = document.getElementById("studentSheet");
@@ -398,24 +393,8 @@ function deleteGroup(id) {
         return item.id !== id;
     });
 
-    if (openGroupId === id) openGroupId = null;
-
     saveGroups();
     saveStudents();
-
-    renderAll();
-}
-
-function openGroupRegister(id) {
-    openGroupId = id;
-
-    renderAll();
-
-    document.getElementById("schedule").scrollIntoView({ behavior: "smooth" });
-}
-
-function closeGroupRegister() {
-    openGroupId = null;
 
     renderAll();
 }
@@ -493,13 +472,6 @@ function renderGroups() {
         const actions = document.createElement("div");
         actions.className = "group-actions";
 
-        const openBtn = document.createElement("button");
-        openBtn.className = "open-btn";
-        openBtn.textContent = "كشف المجموعة";
-        openBtn.onclick = function () {
-            openGroupRegister(group.id);
-        };
-
         const editBtn = document.createElement("button");
         editBtn.className = "edit-btn";
         editBtn.textContent = "تعديل";
@@ -514,251 +486,13 @@ function renderGroups() {
             deleteGroup(group.id);
         };
 
-        actions.append(openBtn, editBtn, deleteBtn);
+        actions.append(editBtn, deleteBtn);
 
         card.append(head, meta, stats, actions);
 
         groupsList.appendChild(card);
     });
 }
-
-// ===================================
-// 7. كشف المجموعة
-// ===================================
-
-function renderRegister() {
-    const addButton = addGroupBtn;
-
-    if (!openGroupId) {
-        groupRegister.hidden = true;
-        groupRegister.innerHTML = "";
-        groupsList.hidden = false;
-        addButton.hidden = false;
-        return;
-    }
-
-    const group = groupById(openGroupId);
-
-    if (!group) {
-        openGroupId = null;
-        renderRegister();
-        return;
-    }
-
-    groupsList.hidden = true;
-    addButton.hidden = true;
-    groupForm.hidden = true;
-
-    groupRegister.hidden = false;
-    groupRegister.innerHTML = "";
-
-    const backBtn = document.createElement("button");
-    backBtn.className = "back-btn";
-    backBtn.textContent = "→ كل المجموعات";
-    backBtn.onclick = closeGroupRegister;
-
-    const head = document.createElement("div");
-    head.className = "register-head";
-
-    const title = document.createElement("h3");
-    title.textContent = group.name;
-
-    const meta = document.createElement("p");
-    meta.className = "register-meta";
-    meta.innerHTML = "📅 " + (group.day || "بدون يوم") + " · " + formatTime(group.time) +
-        "<br>" + [group.stage, group.grade].filter(Boolean).join(" - ") +
-        " · الاشتراك: " + formatMoney(group.fee);
-
-    head.append(title, meta);
-
-    const members = groupStudents(group.id);
-    const paid = members.filter(isPaid).length;
-    const collected = members.filter(isPaid).reduce(function (sum, student) {
-        return sum + studentFee(student);
-    }, 0);
-
-    const summary = document.createElement("div");
-    summary.className = "register-summary";
-    summary.append(
-        makeChip("👥 " + members.length + " طالب"),
-        makeChip("✅ دفعوا " + paid, "green"),
-        makeChip("⏳ " + (members.length - paid), members.length - paid ? "red" : ""),
-        makeChip("💰 " + formatMoney(collected))
-    );
-
-    const addStudentBtn = document.createElement("button");
-    addStudentBtn.className = "main-btn";
-    addStudentBtn.textContent = "+ إضافة طالب للمجموعة";
-    addStudentBtn.onclick = function () {
-        openStudentSheet(null, group.id);
-    };
-
-    groupRegister.append(backBtn, head, summary, addStudentBtn);
-
-    if (members.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "empty";
-        empty.textContent = "المجموعة لسه فاضية. دوس «+ إضافة طالب للمجموعة».";
-        groupRegister.appendChild(empty);
-        return;
-    }
-
-    members.forEach(function (student) {
-        const row = document.createElement("div");
-        row.className = "register-row";
-
-        const who = document.createElement("div");
-        who.className = "who";
-
-        const name = document.createElement("h4");
-        name.textContent = student.name;
-
-        const info = document.createElement("small");
-        info.textContent = (student.phone ? student.phone + " · " : "") +
-            (isPaid(student) ? "دفع " + monthShortLabel(selectedMonth) : "لم يدفع " + monthShortLabel(selectedMonth));
-
-        who.append(name, info);
-
-        const actions = document.createElement("div");
-        actions.className = "row-actions";
-
-        const payBtn = document.createElement("button");
-        payBtn.className = isPaid(student) ? "paid" : "unpaid";
-        payBtn.textContent = isPaid(student) ? "مدفوع" : "لم يدفع";
-        payBtn.onclick = function () {
-            togglePayment(student.id);
-        };
-
-        const editBtn = document.createElement("button");
-        editBtn.className = "edit-btn";
-        editBtn.textContent = "تعديل";
-        editBtn.onclick = function () {
-            openStudentSheet(student.id, group.id);
-        };
-
-        const deleteBtn = document.createElement("button");
-        deleteBtn.className = "delete-btn";
-        deleteBtn.textContent = "حذف";
-        deleteBtn.onclick = function () {
-            deleteStudent(student.id);
-        };
-
-        actions.append(payBtn, editBtn, deleteBtn);
-
-        row.append(who, actions);
-
-        groupRegister.appendChild(row);
-    });
-}
-
-
-// ===================================
-// 8. طلاب بدون مجموعة
-// ===================================
-
-function renderUnassigned() {
-    unassignedBox.innerHTML = "";
-
-    const list = unassignedStudents();
-
-    if (list.length === 0) return;
-
-    const card = document.createElement("div");
-    card.className = "group-card";
-
-    const head = document.createElement("div");
-    head.className = "group-head";
-
-    const title = document.createElement("h3");
-    title.textContent = "طلاب بدون مجموعة";
-
-    const countTag = document.createElement("span");
-    countTag.className = "tag";
-    countTag.textContent = list.length + " طالب";
-
-    head.append(title, countTag);
-
-    const hint = document.createElement("p");
-    hint.className = "hint";
-    hint.textContent = "دول لسه مش في أي مجموعة. اختار لهم مجموعة عشان يبقوا في الحساب.";
-
-    card.append(head, hint);
-
-    list.forEach(function (student) {
-        const row = document.createElement("div");
-        row.className = "register-row";
-
-        const who = document.createElement("div");
-        who.className = "who";
-
-        const name = document.createElement("h4");
-        name.textContent = student.name;
-
-        const info = document.createElement("small");
-        info.textContent = student.phone || "بدون رقم";
-
-        who.append(name, info);
-
-        const actions = document.createElement("div");
-        actions.className = "row-actions";
-
-        const picker = document.createElement("select");
-        picker.className = "assign-select";
-
-        const first = document.createElement("option");
-        first.value = "";
-        first.textContent = "اختار مجموعة";
-        picker.appendChild(first);
-
-        groups.forEach(function (group) {
-            const option = document.createElement("option");
-            option.value = group.id;
-            option.textContent = group.name;
-            picker.appendChild(option);
-        });
-
-        picker.onchange = function () {
-            assignGroup(student.id, this.value);
-        };
-
-        const editBtn = document.createElement("button");
-        editBtn.className = "edit-btn";
-        editBtn.textContent = "تعديل";
-        editBtn.onclick = function () {
-            openStudentSheet(student.id, "");
-        };
-
-        const deleteBtn = document.createElement("button");
-        deleteBtn.className = "delete-btn";
-        deleteBtn.textContent = "حذف";
-        deleteBtn.onclick = function () {
-            deleteStudent(student.id);
-        };
-
-        actions.append(picker, editBtn, deleteBtn);
-
-        row.append(who, actions);
-
-        card.appendChild(row);
-    });
-
-    unassignedBox.appendChild(card);
-}
-
-function assignGroup(studentId, groupId) {
-    const student = students.find(function (item) {
-        return item.id === studentId;
-    });
-
-    if (!student) return;
-
-    student.groupId = groupId || null;
-
-    saveStudents();
-
-    renderAll();
-}
-
 
 // ===================================
 // 9. بيانات الطالب
@@ -909,6 +643,193 @@ function togglePayment(id) {
 // 10. عرض الطلاب والبحث
 // ===================================
 
+function studentRow(student, group) {
+    const row = document.createElement("div");
+    row.className = "register-row";
+
+    const who = document.createElement("div");
+    who.className = "who";
+
+    const name = document.createElement("h4");
+    name.textContent = student.name;
+
+    const phone = document.createElement("small");
+    phone.textContent = student.phone || "بدون رقم";
+
+    const gradeLine = document.createElement("small");
+    gradeLine.textContent = group
+        ? "الصف: " + [group.stage, group.grade].filter(Boolean).join(" - ")
+        : "الصف: غير محدد";
+
+    who.append(name, phone, gradeLine);
+
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+
+    if (group) {
+        const payBtn = document.createElement("button");
+        payBtn.className = isPaid(student) ? "paid" : "unpaid";
+        payBtn.textContent = isPaid(student) ? "مدفوع" : "لم يدفع";
+        payBtn.onclick = function () {
+            togglePayment(student.id);
+        };
+        actions.appendChild(payBtn);
+    }
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "edit-btn";
+    editBtn.textContent = "تعديل";
+    editBtn.onclick = function () {
+        openStudentSheet(student.id, group ? group.id : "");
+    };
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className = "delete-btn";
+    deleteBtn.textContent = "حذف";
+    deleteBtn.onclick = function () {
+        deleteStudent(student.id);
+    };
+
+    actions.append(editBtn, deleteBtn);
+
+    row.append(who, actions);
+
+    return row;
+}
+
+function groupBlock(group, members) {
+    const block = document.createElement("div");
+    block.className = "group-card";
+
+    const head = document.createElement("div");
+    head.className = "group-head";
+
+    const title = document.createElement("h3");
+    title.textContent = group.name;
+
+    const gradeTag = document.createElement("span");
+    gradeTag.className = "tag";
+    gradeTag.textContent = [group.stage, group.grade].filter(Boolean).join(" - ");
+
+    head.append(title, gradeTag);
+
+    const meta = document.createElement("p");
+    meta.className = "group-meta";
+    meta.textContent = "📅 " + (group.day || "بدون يوم") + " · " + formatTime(group.time);
+
+    const paid = members.filter(isPaid).length;
+
+    const stats = document.createElement("div");
+    stats.className = "group-stats";
+    stats.append(
+        makeChip("👥 " + members.length + " طالب"),
+        makeChip("✅ دفعوا " + paid + " في " + monthShortLabel(selectedMonth), "green"),
+        makeChip("⏳ " + (members.length - paid), members.length - paid ? "red" : "")
+    );
+
+    block.append(head, meta, stats);
+
+    if (members.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "لسه مفيش طلاب في المجموعة دي.";
+        block.appendChild(empty);
+        return block;
+    }
+
+    members.forEach(function (student) {
+        block.appendChild(studentRow(student, group));
+    });
+
+    return block;
+}
+
+function unassignedBlock(members) {
+    const block = document.createElement("div");
+    block.className = "group-card";
+
+    const head = document.createElement("div");
+    head.className = "group-head";
+
+    const title = document.createElement("h3");
+    title.textContent = "طلاب بدون مجموعة";
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = members.length + " طالب";
+
+    head.append(title, tag);
+
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "دول لسه مش في أي مجموعة. اختار لهم مجموعة عشان يبقوا في الحساب.";
+
+    block.append(head, hint);
+
+    members.forEach(function (student) {
+        const row = document.createElement("div");
+        row.className = "register-row";
+
+        const who = document.createElement("div");
+        who.className = "who";
+
+        const name = document.createElement("h4");
+        name.textContent = student.name;
+
+        const phone = document.createElement("small");
+        phone.textContent = student.phone || "بدون رقم";
+
+        const gradeLine = document.createElement("small");
+        gradeLine.textContent = "الصف: غير محدد";
+
+        who.append(name, phone, gradeLine);
+
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+
+        const picker = document.createElement("select");
+        picker.className = "assign-select";
+
+        const first = document.createElement("option");
+        first.value = "";
+        first.textContent = "اختار مجموعة";
+        picker.appendChild(first);
+
+        groups.forEach(function (group) {
+            const option = document.createElement("option");
+            option.value = group.id;
+            option.textContent = group.name;
+            picker.appendChild(option);
+        });
+
+        picker.onchange = function () {
+            assignGroup(student.id, this.value);
+        };
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "edit-btn";
+        editBtn.textContent = "تعديل";
+        editBtn.onclick = function () {
+            openStudentSheet(student.id, "");
+        };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "delete-btn";
+        deleteBtn.textContent = "حذف";
+        deleteBtn.onclick = function () {
+            deleteStudent(student.id);
+        };
+
+        actions.append(picker, editBtn, deleteBtn);
+
+        row.append(who, actions);
+
+        block.appendChild(row);
+    });
+
+    return block;
+}
+
 function renderStudents() {
     studentsList.innerHTML = "";
 
@@ -916,8 +837,9 @@ function renderStudents() {
     const stage = filterStage.value;
     const grade = filterGrade.value;
     const groupFilter = filterGroup.value;
+    const filtering = Boolean(search || stage || grade || groupFilter);
 
-    const filtered = students.filter(function (student) {
+    function matches(student) {
         const name = (student.name || "").toLowerCase();
         const phone = (student.phone || "").toLowerCase();
         const group = groupById(student.groupId);
@@ -929,95 +851,50 @@ function renderStudents() {
             (!groupFilter ||
                 (groupFilter === "__none__" ? !group : student.groupId === groupFilter))
         );
-    });
+    }
+
+    const filtered = students.filter(matches);
 
     document.getElementById("studentCount").textContent = filtered.length + " طالب";
 
-    if (filtered.length === 0) {
+    if (students.length === 0) {
         const empty = document.createElement("p");
         empty.className = "empty";
-        empty.textContent = students.length
-            ? "لا يوجد طلاب في هذا التصنيف"
-            : "لسه مفيش طلاب. افتح مجموعة ودوس «+ إضافة طالب للمجموعة».";
+        empty.textContent = "لسه مفيش طلاب. دوس «+ إضافة طالب» وابدأ.";
         studentsList.appendChild(empty);
         return;
     }
 
-    filtered.forEach(function (student) {
-        const group = groupById(student.groupId);
+    let shown = 0;
 
-        const card = document.createElement("div");
-        card.className = "student-card";
+    sortedGroups().forEach(function (group) {
+        const members = filtered.filter(function (student) {
+            return student.groupId === group.id;
+        });
 
-        const info = document.createElement("div");
-        info.className = "student-info";
+        if (filtering && members.length === 0) return;
 
-        const avatar = document.createElement("div");
-        avatar.className = "student-avatar";
-        avatar.textContent = (student.name || "?").charAt(0);
+        shown += members.length;
 
-        const details = document.createElement("div");
-
-        const name = document.createElement("h3");
-        name.textContent = student.name;
-
-        const gradeText = document.createElement("p");
-        gradeText.textContent = group
-            ? "الصف: " + group.stage + " - " + group.grade
-            : "الصف: غير محدد";
-
-        const groupText = document.createElement("p");
-        groupText.textContent = group
-            ? group.name + " | " + group.day + " · " + formatTime(group.time)
-            : "لسه مش في مجموعة";
-
-        const phoneText = document.createElement("p");
-        phoneText.textContent = student.phone || "";
-
-        const feeText = document.createElement("p");
-        feeText.textContent = group
-            ? "الاشتراك: " + formatMoney(group.fee)
-            : "الاشتراك: غير محدد";
-
-        details.append(name, gradeText, groupText, phoneText, feeText);
-
-        info.append(avatar, details);
-
-        const actions = document.createElement("div");
-        actions.className = "student-actions";
-
-        const paymentBtn = document.createElement("button");
-        paymentBtn.className = isPaid(student) ? "paid" : "unpaid";
-        paymentBtn.textContent = isPaid(student) ? "مدفوع" : "لم يدفع";
-        paymentBtn.onclick = function () {
-            togglePayment(student.id);
-        };
-
-        const editBtn = document.createElement("button");
-        editBtn.className = "edit-btn";
-        editBtn.textContent = "تعديل";
-        editBtn.onclick = function () {
-            openStudentSheet(student.id, group ? group.id : "");
-        };
-
-        const deleteBtn = document.createElement("button");
-        deleteBtn.className = "delete-btn";
-        deleteBtn.textContent = "حذف";
-        deleteBtn.onclick = function () {
-            deleteStudent(student.id);
-        };
-
-        actions.append(paymentBtn, editBtn, deleteBtn);
-
-        card.append(info, actions);
-
-        studentsList.appendChild(card);
+        studentsList.appendChild(groupBlock(group, members));
     });
-}
 
-document.getElementById("addStudentBtn").addEventListener("click", function () {
-    openStudentSheet(null, "");
-});
+    const unassigned = filtered.filter(function (student) {
+        return !groupById(student.groupId);
+    });
+
+    if (unassigned.length > 0) {
+        shown += unassigned.length;
+        studentsList.appendChild(unassignedBlock(unassigned));
+    }
+
+    if (filtering && shown === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "لا يوجد طلاب في هذا التصنيف";
+        studentsList.appendChild(empty);
+    }
+}
 
 searchInput.addEventListener("input", renderStudents);
 
@@ -1218,8 +1095,6 @@ document.getElementById("importFile").addEventListener("change", function () {
 
         students = data.students;
 
-        openGroupId = null;
-
         saveGroups();
 
         saveStudents();
@@ -1272,10 +1147,6 @@ function renderAll() {
     renderGroupFilter();
 
     renderGroups();
-
-    renderRegister();
-
-    renderUnassigned();
 
     renderStudents();
 
