@@ -963,8 +963,8 @@ function renderStudents() {
 
         const gradeText = document.createElement("p");
         gradeText.textContent = group
-            ? group.stage + " - " + group.grade
-            : "بدون مجموعة";
+            ? "الصف: " + group.stage + " - " + group.grade
+            : "الصف: غير محدد";
 
         const groupText = document.createElement("p");
         groupText.textContent = group
@@ -1014,6 +1014,10 @@ function renderStudents() {
         studentsList.appendChild(card);
     });
 }
+
+document.getElementById("addStudentBtn").addEventListener("click", function () {
+    openStudentSheet(null, "");
+});
 
 searchInput.addEventListener("input", renderStudents);
 
