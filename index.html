@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Amr English Academy</title>
+
+    <meta name="theme-color" content="#0b1120">
+    <meta name="description" content="لوحة إدارة مستر عمرو - الطلاب والمجموعات والاشتراكات">
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="مستر عمرو">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app" id="top">
+
+        <!-- Header -->
+        <header class="header">
+
+            <div>
+                <p class="welcome">مرحباً بك</p>
+                <h1>مستر عمرو</h1>
+                <p class="academy-name">Amr English Academy</p>
+            </div>
+
+            <div class="header-icon">
+                📚
+            </div>
+
+        </header>
+
+
+        <!-- Dashboard -->
+        <section class="dashboard">
+
+            <div class="stat-card">
+                <span>👨‍🎓</span>
+                <p>إجمالي الطلاب</p>
+                <h2 id="totalStudents">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>✅</span>
+                <p>دفعوا الاشتراك</p>
+                <h2 id="paidStudents">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>⏳</span>
+                <p>لم يدفعوا</p>
+                <h2 id="unpaidStudents">0</h2>
+            </div>
+
+        </section>
+
+
+        <!-- Month + income -->
+        <section class="month-bar">
+
+            <div class="month-pick">
+                <label for="monthPicker">الشهر</label>
+                <input type="month" id="monthPicker">
+            </div>
+
+            <div class="month-total">
+                <span>دخل الشهر</span>
+                <h2 id="monthIncome">0 جنيه</h2>
+            </div>
+
+        </section>
+
+
+        <!-- Quick Actions -->
+        <section class="quick-actions">
+
+            <a href="#schedule" class="action-card">
+                <span>➕</span>
+                <p>إضافة مجموعة</p>
+            </a>
+
+            <a href="#students" class="action-card">
+                <span>👥</span>
+                <p>الطلاب</p>
+            </a>
+
+            <a href="#schedule" class="action-card">
+                <span>🕒</span>
+                <p>المواعيد</p>
+            </a>
+
+            <a href="#payments" class="action-card">
+                <span>💰</span>
+                <p>الاشتراكات</p>
+            </a>
+
+        </section>
+
+
+        <!-- Schedule / Groups -->
+        <section class="section" id="schedule">
+
+            <div class="section-title">
+
+                <h2>جدول المواعيد</h2>
+
+                <span class="tag" id="groupCount">0 مجموعة</span>
+
+            </div>
+
+            <button type="button" class="main-btn add-group-btn" id="addGroupBtn">
+                + إضافة مجموعة
+            </button>
+
+            <form class="form group-form" id="groupForm" hidden>
+
+                <label for="groupName">اسم المجموعة</label>
+
+                <input
+                    type="text"
+                    id="groupName"
+                    placeholder="مثال: مجموعة السبت"
+                    required
+                >
+
+                <label for="groupStage">المرحلة الدراسية</label>
+
+                <select id="groupStage" required>
+
+                    <option value="">اختر المرحلة</option>
+
+                    <option value="ابتدائي">ابتدائي</option>
+
+                    <option value="إعدادي">إعدادي</option>
+
+                    <option value="ثانوي">ثانوي</option>
+
+                </select>
+
+                <label for="groupGrade">الصف الدراسي</label>
+
+                <select id="groupGrade" required disabled>
+
+                    <option value="">اختر المرحلة أولاً</option>
+
+                </select>
+
+                <label for="groupDay">اليوم</label>
+
+                <select id="groupDay" required>
+
+                    <option value="">اختر اليوم</option>
+
+                    <option value="السبت">السبت</option>
+
+                    <option value="الأحد">الأحد</option>
+
+                    <option value="الاثنين">الاثنين</option>
+
+                    <option value="الثلاثاء">الثلاثاء</option>
+
+                    <option value="الأربعاء">الأربعاء</option>
+
+                    <option value="الخميس">الخميس</option>
+
+                    <option value="الجمعة">الجمعة</option>
+
+                </select>
+
+                <label for="groupTime">الوقت</label>
+
+                <input
+                    type="time"
+                    id="groupTime"
+                    required
+                >
+
+                <label for="groupFee">الاشتراك الشهري</label>
+
+                <input
+                    type="number"
+                    id="groupFee"
+                    placeholder="المبلغ بالجنيه"
+                    min="0"
+                    required
+                >
+
+                <button type="submit" class="main-btn">
+                    + حفظ المجموعة
+                </button>
+
+                <button type="button" class="outline-btn" id="cancelGroupBtn">
+                    إلغاء
+                </button>
+
+            </form>
+
+            <div id="groupsList"></div>
+
+            <div id="groupRegister" hidden></div>
+
+            <div id="unassignedBox"></div>
+
+        </section>
+
+
+        <!-- Students -->
+        <section class="section" id="students">
+
+            <div class="section-title">
+
+                <h2>إدارة الطلاب</h2>
+
+                <span class="tag" id="studentCount">
+                    0 طالب
+                </span>
+
+            </div>
+
+
+            <input
+                type="search"
+                id="searchStudent"
+                class="search"
+                placeholder="ابحث باسم الطالب..."
+            >
+
+
+            <label for="filterStage">تصفية حسب المرحلة</label>
+
+            <select id="filterStage" class="search">
+
+                <option value="">كل المراحل</option>
+
+                <option value="ابتدائي">ابتدائي</option>
+
+                <option value="إعدادي">إعدادي</option>
+
+                <option value="ثانوي">ثانوي</option>
+
+            </select>
+
+
+            <label for="filterGrade">تصفية حسب الصف</label>
+
+            <select id="filterGrade" class="search">
+
+                <option value="">كل الصفوف</option>
+
+            </select>
+
+
+            <label for="filterGroup">تصفية حسب المجموعة</label>
+
+            <select id="filterGroup" class="search">
+
+                <option value="">كل المجموعات</option>
+
+            </select>
+
+
+            <div id="studentsList"></div>
+
+        </section>
+
+
+        <!-- Payments -->
+        <section class="section" id="payments">
+
+            <div class="section-title">
+
+                <h2>الاشتراكات</h2>
+
+                <span class="tag" id="paymentsMonth">هذا الشهر</span>
+
+            </div>
+
+            <div class="money-grid">
+
+                <div class="money-card">
+                    <span>المتوقع</span>
+                    <h3 id="expectedTotal">0</h3>
+                </div>
+
+                <div class="money-card">
+                    <span>المحصّل</span>
+                    <h3 id="collectedTotal">0</h3>
+                </div>
+
+                <div class="money-card">
+                    <span>المتبقي</span>
+                    <h3 id="remainingTotal">0</h3>
+                </div>
+
+            </div>
+
+            <div id="unpaidList"></div>
+
+        </section>
+
+
+        <!-- Backup -->
+        <section class="section" id="backup">
+
+            <div class="section-title">
+
+                <h2>النسخة الاحتياطية</h2>
+
+                <span class="tag">حماية البيانات</span>
+
+            </div>
+
+            <p class="hint">
+                البيانات محفوظة على هذا الموبايل. نزّل نسخة كل فترة، ولو غيّرت الموبايل استعيدها من الملف.
+            </p>
+
+            <button type="button" class="main-btn" id="exportBtn">
+                ⬇️ تنزيل نسخة احتياطية
+            </button>
+
+            <button type="button" class="outline-btn" id="importBtn">
+                ⬆️ استعادة من نسخة
+            </button>
+
+            <input
+                type="file"
+                id="importFile"
+                accept="application/json,.json"
+                hidden
+            >
+
+        </section>
+
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Designed &amp; developed by MennatAllah Abdelhalim</p>
+        </footer>
+
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+
+            <a href="#top" class="nav-item active">
+                <span>🏠</span>
+                <small>الرئيسية</small>
+            </a>
+
+            <a href="#students" class="nav-item">
+                <span>👥</span>
+                <small>الطلاب</small>
+            </a>
+
+            <a href="#schedule" class="nav-item">
+                <span>🕒</span>
+                <small>المواعيد</small>
+            </a>
+
+            <a href="#payments" class="nav-item">
+                <span>💰</span>
+                <small>الاشتراكات</small>
+            </a>
+
+        </nav>
+
+    </div>
+
+
+    <!-- Student sheet -->
+    <div class="sheet-backdrop" id="studentSheet" hidden>
+
+        <div class="sheet">
+
+            <div class="section-title">
+
+                <h2 id="studentSheetTitle">إضافة طالب</h2>
+
+                <button type="button" class="sheet-close" id="studentSheetClose">✕</button>
+
+            </div>
+
+            <form class="form" id="studentForm">
+
+                <label for="studentName">اسم الطالب</label>
+
+                <input
+                    type="text"
+                    id="studentName"
+                    placeholder="اسم الطالب بالكامل"
+                    required
+                >
+
+                <label for="studentPhone">رقم الهاتف</label>
+
+                <input
+                    type="tel"
+                    id="studentPhone"
+                    placeholder="01xxxxxxxxx"
+                >
+
+                <label for="studentGroup">المجموعة</label>
+
+                <select id="studentGroup">
+
+                    <option value="">بدون مجموعة</option>
+
+                </select>
+
+                <p class="hint" id="studentGroupHint"></p>
+
+                <button type="submit" class="main-btn">
+                    + حفظ بيانات الطالب
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+
+</body>
+
+</html>
