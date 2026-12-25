@@ -1,4 +1,4 @@
-const CACHE_NAME = "amr-academy-v4";
+const CACHE_NAME = "amr-academy-v5";
 
 const APP_FILES = [
     "./",
