@@ -616,6 +616,26 @@ select:disabled {
     color: #fca5a5;
 }
 
+/* رسالة خطأ */
+
+.app-error {
+    position: fixed;
+    bottom: 74px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    max-width: 520px;
+    background: #512f35;
+    color: #fca5a5;
+    border: 1px solid #7f3b45;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+    z-index: 200;
+}
+
 /* Backup + helpers */
 
 .outline-btn {

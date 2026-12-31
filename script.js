@@ -29,6 +29,109 @@ const days = ["السبت", "الأحد", "الاثنين", "الثلاثاء", 
 
 
 // ===================================
+// 1b. أدوات أمان: التخزين والأزرار والشاشة
+// ===================================
+
+// لو المتصفح مانع التخزين (زي بعض تطبيقات الأندرويد)، بنشتغل في الذاكرة
+// بدل ما البرنامج كله يقف.
+const memoryStore = {};
+let storageWorks = true;
+let storageWarned = false;
+
+function storageGet(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch (error) {
+        return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+    }
+}
+
+function storageSet(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (error) {
+        memoryStore[key] = value;
+        storageWorks = false;
+        warnNoStorage();
+    }
+}
+
+function warnNoStorage() {
+    if (storageWarned) return;
+    storageWarned = true;
+    showAppError("المتصفح مش بيحفظ البيانات على الجهاز، فبياناتك هتضيع لما تقفل التطبيق");
+}
+
+// ربط زرار بحدث من غير ما البرنامج كله يقف لو الزرار مش موجود
+function on(id, event, handler) {
+    const element = document.getElementById(id);
+    if (!element) return null;
+    element.addEventListener(event, handler);
+    return element;
+}
+
+function listen(element, event, handler) {
+    if (!element) return;
+    element.addEventListener(event, handler);
+}
+
+function showAppError(message) {
+    let bar = document.getElementById("appErrorBar");
+
+    if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "appErrorBar";
+        bar.className = "app-error";
+        document.body.appendChild(bar);
+    }
+
+    bar.textContent = "⚠️ " + message;
+}
+
+// التنقل جوه التطبيق بالكود مش باللينكات، عشان يشتغل على أي موبايل
+function setActiveNav(id) {
+    const items = document.querySelectorAll(".bottom-nav .nav-item");
+
+    for (let i = 0; i < items.length; i++) {
+        if (items[i].getAttribute("data-target") === id) {
+            items[i].classList.add("active");
+        } else {
+            items[i].classList.remove("active");
+        }
+    }
+}
+
+function goTo(id) {
+    const target = document.getElementById(id);
+
+    if (!target) return;
+
+    try {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+        target.scrollIntoView();
+    }
+
+    setActiveNav(id);
+}
+
+function wireNavigation() {
+    const links = document.querySelectorAll("[data-target]");
+
+    for (let i = 0; i < links.length; i++) {
+        links[i].addEventListener("click", function (event) {
+            event.preventDefault();
+            goTo(this.getAttribute("data-target"));
+        });
+    }
+}
+
+window.addEventListener("error", function (event) {
+    showAppError("حصل خطأ في التطبيق. اقفله وافتحه تاني، ولو كرر قول لمستر عمرو يحدّثه.");
+});
+
+
+// ===================================
 // 2. تحميل البيانات من الموبايل
 // ===================================
 
@@ -39,7 +142,7 @@ const MONTH_KEY = "amrMonth";
 let groups = [];
 let students = [];
 
-let selectedMonth = localStorage.getItem(MONTH_KEY) || monthKey(new Date());
+let selectedMonth = storageGet(MONTH_KEY) || monthKey(new Date());
 
 let editGroupId = null;
 let editStudentId = null;
@@ -97,8 +200,8 @@ function formatTime(value) {
 
 function loadData() {
     try {
-        groups = JSON.parse(localStorage.getItem(GROUPS_KEY) || "[]");
-        students = JSON.parse(localStorage.getItem(STUDENTS_KEY) || "[]");
+        groups = JSON.parse(storageGet(GROUPS_KEY) || "[]");
+        students = JSON.parse(storageGet(STUDENTS_KEY) || "[]");
     } catch (error) {
         groups = [];
         students = [];
@@ -167,11 +270,11 @@ function loadData() {
 }
 
 function saveGroups() {
-    localStorage.setItem(GROUPS_KEY, JSON.stringify(groups));
+    storageSet(GROUPS_KEY, JSON.stringify(groups));
 }
 
 function saveStudents() {
-    localStorage.setItem(STUDENTS_KEY, JSON.stringify(students));
+    storageSet(STUDENTS_KEY, JSON.stringify(students));
 }
 
 function groupById(id) {
@@ -262,11 +365,11 @@ function fillGradeSelect(select, stage, selected) {
     }
 }
 
-groupStageInput.addEventListener("change", function () {
+listen(groupStageInput, "change", function () {
     fillGradeSelect(groupGradeInput, this.value, "");
 });
 
-filterStage.addEventListener("change", function () {
+listen(filterStage, "change", function () {
     fillGradeSelect(filterGrade, this.value, "");
     renderStudents();
 });
@@ -323,9 +426,9 @@ addGroupBtn.addEventListener("click", function () {
     }
 });
 
-document.getElementById("cancelGroupBtn").addEventListener("click", closeGroupForm);
+on("cancelGroupBtn", "click", closeGroupForm);
 
-groupForm.addEventListener("submit", function (event) {
+listen(groupForm, "submit", function (event) {
     event.preventDefault();
 
     const name = document.getElementById("groupName").value.trim();
@@ -524,7 +627,7 @@ function updateGroupHint() {
         : "اختار مجموعة عشان الاشتراك يتحسب لوحده.";
 }
 
-studentGroupSelect.addEventListener("change", updateGroupHint);
+listen(studentGroupSelect, "change", updateGroupHint);
 
 function openStudentSheet(id, presetGroupId) {
     const student = id ? students.find(function (item) {
@@ -555,13 +658,13 @@ function closeStudentSheet() {
     studentForm.reset();
 }
 
-document.getElementById("studentSheetClose").addEventListener("click", closeStudentSheet);
+on("studentSheetClose", "click", closeStudentSheet);
 
-studentSheet.addEventListener("click", function (event) {
+listen(studentSheet, "click", function (event) {
     if (event.target === studentSheet) closeStudentSheet();
 });
 
-studentForm.addEventListener("submit", function (event) {
+listen(studentForm, "submit", function (event) {
     event.preventDefault();
 
     const name = document.getElementById("studentName").value.trim();
@@ -896,15 +999,15 @@ function renderStudents() {
     }
 }
 
-document.getElementById("addStudentBtn").addEventListener("click", function () {
+on("addStudentBtn", "click", function () {
     openStudentSheet(null, "");
 });
 
-searchInput.addEventListener("input", renderStudents);
+listen(searchInput, "input", renderStudents);
 
-filterGrade.addEventListener("change", renderStudents);
+listen(filterGrade, "change", renderStudents);
 
-filterGroup.addEventListener("change", renderStudents);
+listen(filterGroup, "change", renderStudents);
 
 
 // ===================================
@@ -1014,12 +1117,12 @@ function renderPayments() {
 // 12. الشهر
 // ===================================
 
-monthPicker.addEventListener("change", function () {
+listen(monthPicker, "change", function () {
     if (!this.value) return;
 
     selectedMonth = this.value;
 
-    localStorage.setItem(MONTH_KEY, selectedMonth);
+    storageSet(MONTH_KEY, selectedMonth);
 
     renderAll();
 });
@@ -1062,13 +1165,13 @@ function exportBackup() {
     }, 1500);
 }
 
-document.getElementById("exportBtn").addEventListener("click", exportBackup);
+on("exportBtn", "click", exportBackup);
 
-document.getElementById("importBtn").addEventListener("click", function () {
+on("importBtn", "click", function () {
     document.getElementById("importFile").click();
 });
 
-document.getElementById("importFile").addEventListener("change", function () {
+on("importFile", "change", function () {
     const file = this.files && this.files[0];
 
     if (!file) return;
@@ -1164,9 +1267,14 @@ function renderAll() {
 // 15. تشغيل التطبيق
 // ===================================
 
-loadData();
+wireNavigation();
 
-renderAll();
+try {
+    loadData();
+    renderAll();
+} catch (error) {
+    showAppError("البيانات المحفوظة فيها مشكلة، فالتطبيق فتح من غيرها.");
+}
 
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
