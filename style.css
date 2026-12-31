@@ -103,7 +103,7 @@ body {
 
 .quick-actions {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 10px;
     margin-bottom: 25px;
 }
@@ -613,6 +613,61 @@ select:disabled {
 }
 
 .money-card:nth-child(3) h3 {
+    color: #fca5a5;
+}
+
+/* Attendance */
+
+.att-date {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.att-date .month-pick {
+    flex: 1 1 auto;
+    margin-bottom: 0;
+}
+
+.att-all-btn {
+    flex-shrink: 0;
+    font-family: inherit;
+    border: 1px solid #334155;
+    background: #243d65;
+    color: #93c5fd;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.att-all-btn:hover {
+    background: #2c4a7a;
+}
+
+.register-row .row-actions .att-mark {
+    width: 46px;
+    height: 38px;
+    padding: 0;
+    font-size: 17px;
+    font-weight: 700;
+    border: 1px solid #2c3d57;
+    background: #1a2740;
+    color: #8290a7;
+}
+
+.register-row .row-actions .att-mark.check.on {
+    background: #153e31;
+    border-color: #1f6f52;
+    color: #4ade80;
+}
+
+.register-row .row-actions .att-mark.cross.on {
+    background: #512f35;
+    border-color: #7f3b45;
     color: #fca5a5;
 }
 

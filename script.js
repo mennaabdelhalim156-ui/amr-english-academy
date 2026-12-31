@@ -138,11 +138,15 @@ window.addEventListener("error", function (event) {
 const GROUPS_KEY = "amrGroups";
 const STUDENTS_KEY = "amrStudents";
 const MONTH_KEY = "amrMonth";
+const ATTENDANCE_KEY = "amrAttendance";
 
 let groups = [];
 let students = [];
+let attendance = {};
 
 let selectedMonth = storageGet(MONTH_KEY) || monthKey(new Date());
+
+let attendanceDate = "";
 
 let editGroupId = null;
 let editStudentId = null;
@@ -202,10 +206,35 @@ function loadData() {
     try {
         groups = JSON.parse(storageGet(GROUPS_KEY) || "[]");
         students = JSON.parse(storageGet(STUDENTS_KEY) || "[]");
+        attendance = JSON.parse(storageGet(ATTENDANCE_KEY) || "{}");
     } catch (error) {
         groups = [];
         students = [];
+        attendance = {};
     }
+
+    if (!attendance || typeof attendance !== "object" || Array.isArray(attendance)) {
+        attendance = {};
+    }
+
+    Object.keys(attendance).forEach(function (date) {
+        const day = attendance[date];
+
+        if (!day || typeof day !== "object" || Array.isArray(day)) {
+            delete attendance[date];
+            return;
+        }
+
+        Object.keys(day).forEach(function (studentId) {
+            if (day[studentId] !== "present" && day[studentId] !== "absent") {
+                delete day[studentId];
+            }
+        });
+
+        if (Object.keys(day).length === 0) delete attendance[date];
+    });
+
+    attendanceDate = todayKey();
 
     if (!Array.isArray(groups)) groups = [];
     if (!Array.isArray(students)) students = [];
@@ -277,6 +306,10 @@ function saveStudents() {
     storageSet(STUDENTS_KEY, JSON.stringify(students));
 }
 
+function saveAttendance() {
+    storageSet(ATTENDANCE_KEY, JSON.stringify(attendance));
+}
+
 function groupById(id) {
     return groups.find(function (group) {
         return group.id === id;
@@ -302,6 +335,44 @@ function studentFee(student) {
 
 function isPaid(student) {
     return student.payments[selectedMonth] === true;
+}
+
+
+// ===================================
+// 2b. الحضور والغياب
+// ===================================
+
+function dateKey(date) {
+    return date.getFullYear() + "-" +
+        String(date.getMonth() + 1).padStart(2, "0") + "-" +
+        String(date.getDate()).padStart(2, "0");
+}
+
+function todayKey() {
+    return dateKey(new Date());
+}
+
+function attendanceDay(date) {
+    return attendance[date] || {};
+}
+
+function attendanceOf(date, studentId) {
+    const day = attendance[date];
+    return day && day[studentId] ? day[studentId] : "";
+}
+
+function setAttendance(date, studentId, state) {
+    if (!attendance[date]) attendance[date] = {};
+
+    if (attendance[date][studentId] === state) {
+        delete attendance[date][studentId];
+    } else {
+        attendance[date][studentId] = state;
+    }
+
+    if (Object.keys(attendance[date]).length === 0) delete attendance[date];
+
+    saveAttendance();
 }
 
 
@@ -338,6 +409,10 @@ const studentSheet = document.getElementById("studentSheet");
 const studentGroupSelect = document.getElementById("studentGroup");
 
 const studentGroupHint = document.getElementById("studentGroupHint");
+
+const attendanceDateInput = document.getElementById("attendanceDate");
+
+const attendanceList = document.getElementById("attendanceList");
 
 
 // ===================================
@@ -718,7 +793,13 @@ function deleteStudent(id) {
         return item.id !== id;
     });
 
+    Object.keys(attendance).forEach(function (date) {
+        if (attendance[date][id]) delete attendance[date][id];
+        if (Object.keys(attendance[date]).length === 0) delete attendance[date];
+    });
+
     saveStudents();
+    saveAttendance();
 
     renderAll();
 }
@@ -1135,10 +1216,11 @@ listen(monthPicker, "change", function () {
 function exportBackup() {
     const data = {
         app: "Amr English Academy",
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         groups: groups,
-        students: students
+        students: students,
+        attendance: attendance
     };
 
     const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -1202,9 +1284,14 @@ on("importFile", "change", function () {
 
         students = data.students;
 
+        attendance = (data.attendance && typeof data.attendance === "object" &&
+            !Array.isArray(data.attendance)) ? data.attendance : {};
+
         saveGroups();
 
         saveStudents();
+
+        saveAttendance();
 
         loadData();
 
@@ -1216,6 +1303,140 @@ on("importFile", "change", function () {
     reader.readAsText(file);
 
     this.value = "";
+});
+
+
+// ===================================
+// 13b. شاشة الحضور والغياب
+// ===================================
+
+function attendanceMark(studentId, state, active) {
+    const btn = document.createElement("button");
+
+    btn.type = "button";
+    btn.className = "att-mark " + (state === "present" ? "check" : "cross") + (active ? " on" : "");
+    btn.textContent = state === "present" ? "✓" : "✗";
+    btn.setAttribute("aria-label", state === "present" ? "حاضر" : "غائب");
+
+    btn.onclick = function () {
+        setAttendance(attendanceDate, studentId, state);
+        renderAttendance();
+    };
+
+    return btn;
+}
+
+function attendanceRow(student) {
+    const state = attendanceOf(attendanceDate, student.id);
+
+    const row = document.createElement("div");
+    row.className = "register-row";
+
+    const who = document.createElement("div");
+    who.className = "who";
+
+    const name = document.createElement("h4");
+    name.textContent = student.name;
+
+    who.appendChild(name);
+
+    const actions = document.createElement("div");
+    actions.className = "row-actions att-actions";
+
+    actions.append(
+        attendanceMark(student.id, "present", state === "present"),
+        attendanceMark(student.id, "absent", state === "absent")
+    );
+
+    row.append(who, actions);
+
+    return row;
+}
+
+function attendanceBlock(group, members) {
+    const block = document.createElement("div");
+    block.className = "group-card";
+
+    const head = document.createElement("div");
+    head.className = "group-head";
+
+    const title = document.createElement("h3");
+    title.textContent = group ? group.name : "طلاب بدون مجموعة";
+
+    head.appendChild(title);
+
+    block.appendChild(head);
+
+    if (group) {
+        const meta = document.createElement("p");
+        meta.className = "group-meta";
+        meta.textContent = "📅 " + (group.day || "بدون يوم") + " · " + formatTime(group.time);
+        block.appendChild(meta);
+    }
+
+    members.forEach(function (student) {
+        block.appendChild(attendanceRow(student));
+    });
+
+    return block;
+}
+
+function renderAttendance() {
+    if (!attendanceDateInput || !attendanceList) return;
+
+    attendanceDateInput.value = attendanceDate;
+
+    attendanceList.innerHTML = "";
+
+    if (students.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "لسه مفيش طلاب. ضيف الطلاب الأول عشان تسجل حضورهم.";
+        attendanceList.appendChild(empty);
+        return;
+    }
+
+    let shown = 0;
+
+    sortedGroups().forEach(function (group) {
+        const members = groupStudents(group.id);
+
+        if (members.length === 0) return;
+
+        shown += members.length;
+
+        attendanceList.appendChild(attendanceBlock(group, members));
+    });
+
+    const unassigned = unassignedStudents();
+
+    if (unassigned.length > 0) {
+        shown += unassigned.length;
+        attendanceList.appendChild(attendanceBlock(null, unassigned));
+    }
+
+    if (shown === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "لسه مفيش طلاب. ضيف الطلاب الأول عشان تسجل حضورهم.";
+        attendanceList.appendChild(empty);
+    }
+}
+
+listen(attendanceDateInput, "change", function () {
+    if (!this.value) {
+        this.value = attendanceDate;
+        return;
+    }
+
+    attendanceDate = this.value;
+
+    renderAttendance();
+});
+
+on("attTodayBtn", "click", function () {
+    attendanceDate = todayKey();
+    renderAttendance();
 });
 
 
@@ -1256,6 +1477,8 @@ function renderAll() {
     renderGroups();
 
     renderStudents();
+
+    renderAttendance();
 
     renderStats();
 

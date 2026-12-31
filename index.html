@@ -17,7 +17,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="مستر عمرو">
 
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 
 <body>
@@ -96,6 +96,11 @@
             <a href="#schedule" class="action-card" data-target="schedule">
                 <span>🕒</span>
                 <p>المواعيد</p>
+            </a>
+
+            <a href="#attendance" class="action-card" data-target="attendance">
+                <span>🗓️</span>
+                <p>الحضور</p>
             </a>
 
             <a href="#payments" class="action-card" data-target="payments">
@@ -273,6 +278,33 @@
         </section>
 
 
+        <!-- Attendance -->
+        <section class="section" id="attendance">
+
+            <div class="section-title">
+
+                <h2>الحضور والغياب</h2>
+
+            </div>
+
+            <div class="att-date">
+
+                <div class="month-pick">
+                    <label for="attendanceDate">التاريخ</label>
+                    <input type="date" id="attendanceDate">
+                </div>
+
+                <button type="button" class="att-all-btn" id="attTodayBtn">
+                    اليوم
+                </button>
+
+            </div>
+
+            <div id="attendanceList"></div>
+
+        </section>
+
+
         <!-- Payments -->
         <section class="section" id="payments">
 
@@ -365,6 +397,11 @@
                 <small>المواعيد</small>
             </a>
 
+            <a href="#attendance" class="nav-item" data-target="attendance">
+                <span>🗓️</span>
+                <small>الحضور</small>
+            </a>
+
             <a href="#payments" class="nav-item" data-target="payments">
                 <span>💰</span>
                 <small>الاشتراكات</small>
@@ -429,7 +466,7 @@
 
 
     <!-- JavaScript -->
-    <script src="script.js?v=6"></script>
+    <script src="script.js?v=7"></script>
 
 </body>
 

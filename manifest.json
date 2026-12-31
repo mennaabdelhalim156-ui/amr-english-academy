@@ -1,7 +1,7 @@
 {
     "name": "Amr English Academy",
     "short_name": "مستر عمرو",
-    "description": "لوحة إدارة مستر عمرو - الطلاب والمجموعات والاشتراكات",
+    "description": "لوحة إدارة مستر عمرو - الطلاب والمجموعات والاشتراكات والحضور والغياب",
     "lang": "ar",
     "dir": "rtl",
     "start_url": "./index.html",
